@@ -1,0 +1,36 @@
+from langchain.document_loaders import TextLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain.embeddings import OpenAIEmbeddings
+from langchain.vectorstores import FAISS
+import os
+
+# Step 1: Load documents from a folder
+def load_documents_from_folder(folder_path):
+    documents = []
+    for filename in os.listdir(folder_path):
+        if filename.endswith(".txt"):
+            loader = TextLoader(os.path.join(folder_path, filename))
+            documents.extend(loader.load())
+    return documents
+
+# Step 2: Split documents into smaller chunks
+def split_documents(documents, chunk_size=500, chunk_overlap=50):
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap
+    )
+    return splitter.split_documents(documents)
+
+# Step 3: Embed and index with FAISS
+def index_documents(documents, faiss_path="faiss_index"):
+    embeddings = OpenAIEmbeddings()
+    vectorstore = FAISS.from_documents(documents, embeddings)
+    vectorstore.save_local(faiss_path)
+    print(f"Index saved to: {faiss_path}")
+
+# Run the indexing pipeline
+if __name__ == "__main__":
+    folder = "data"  # Your folder of .txt files
+    docs = load_documents_from_folder(folder)
+    chunks = split_documents(docs)
+    index_documents(chunks)
